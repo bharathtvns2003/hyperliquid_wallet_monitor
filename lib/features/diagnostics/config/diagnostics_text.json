@@ -1,0 +1,40 @@
+{
+  "title": "Diagnostics",
+  "refresh": "Refresh",
+  "profile": "Profile: {name}",
+  "lastFrame": "Last frame from server: {ago}",
+  "restWeight": "REST weight used (last 60s): {used} / {budget} budget (API limit 1200)",
+  "noCheckpoint": "-",
+  "timings": {
+    "title": "Timings",
+    "empty": "Open a wallet to record timings.",
+    "entry": "{label}: {detail}"
+  },
+  "socket": "Socket: {status}",
+  "socketWithError": "Socket: {status} ({error})",
+  "feedLine": "retained={retained} history={history} sync={sync} gaps={gaps} reachedStart={reachedStart}\nhistoryApi={historyMs}ms parse={parseMs}ms malformed={malformed}\ncheckpoint={checkpoint} keysAtTime={keysAtTime}",
+  "performance": {
+    "title": "Performance",
+    "frames": "Frames: {frames}, slow (over 16ms): {slow}",
+    "worstFrame": "Worst build {buildMs}ms, worst raster {rasterMs}ms",
+    "resetFrames": "Reset frame stats",
+    "webFcp": "Web first contentful paint: {ms}ms",
+    "webFirstFrame": "Web first Flutter frame: {ms}ms"
+  },
+  "apiLog": {
+    "title": "API log",
+    "open": "API",
+    "close": "Close",
+    "clear": "Clear",
+    "empty": "No requests yet.",
+    "pending": "pending",
+    "requestHeaders": "Request headers",
+    "request": "Request body",
+    "responseHeaders": "Response headers",
+    "response": "Response body",
+    "error": "Error",
+    "status": "{method} {status}",
+    "statusPending": "{method} …",
+    "duration": "{n}ms"
+  }
+}

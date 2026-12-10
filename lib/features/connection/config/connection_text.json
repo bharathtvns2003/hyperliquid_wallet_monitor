@@ -1,0 +1,19 @@
+{
+  "badge": {
+    "liveRecovering": "Live · recovering",
+    "liveGap": "Live · history gap",
+    "live": "Live",
+    "subscribing": "Subscribing…",
+    "connecting": "Connecting…",
+    "reconnectingIn": "Reconnecting in {secs}s",
+    "reconnecting": "Reconnecting…",
+    "offline": "Offline",
+    "paused": "Paused"
+  },
+  "banner": {
+    "connecting": "Connecting to Hyperliquid…",
+    "offline": "No network connection. Live updates resume when you are back online.",
+    "connectionLost": "connection lost",
+    "disconnected": "Disconnected ({reason}). Reconnecting automatically; missed fills will be recovered."
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "wallet": {
+    "invalidMessage": "The link does not contain a valid wallet address.",
+    "invalidTitle": "Invalid wallet",
+    "notConfigured": "{address} is not one of the configured wallets.",
+    "alertSettings": "Alert settings",
+    "refresh": "Refresh fills"
+  },
+  "filters": {
+    "symbolHint": "e.g. BTC, or BT to match the start",
+    "symbol": "Symbol",
+    "clear": "Clear",
+    "all": "All",
+    "buy": "Buy",
+    "sell": "Sell"
+  },
+  "list": {
+    "fillSize": "Size {sz} · Price {px}",
+    "noMatches": "No loaded fills match the filters.",
+    "noFills": "Hyperliquid returned no perpetual fills for this wallet.",
+    "newTrades": {
+      "one": "1 new trade",
+      "other": "{n} new trades"
+    },
+    "historyFailed": "Recent history failed to load: {error}. Showing live fills only.",
+    "refreshFailed": "Refresh failed: {error}. Showing previously loaded fills.",
+    "gap": "Fills between {from} and {to} may be missing. {reason}",
+    "malformed": {
+      "one": "1 malformed record from the API was skipped.",
+      "other": "{n} malformed records from the API were skipped."
+    },
+    "startOfHistory": "Start of available history ({n} fills loaded; the API exposes at most the 10,000 most recent fills).",
+    "loadOlder": "Load older fills"
+  },
+  "gaps": {
+    "interrupted": "Recovery interrupted",
+    "recovering": "Recovering missed fills…",
+    "couldNotRecover": "Could not recover: {error}",
+    "tooManyToRecover": "Too many fills to recover within API limits",
+    "tooManyInRange": "Too many fills in this range; try again"
+  },
+  "timings": {
+    "firstRowLabel": "first-row {wallet}",
+    "firstRowFromMemory": "{total}ms after open (rows already in memory from the live snapshot; no API wait)",
+    "firstRowFromApi": "{total}ms after open (API {api}ms + parse {parse}ms, render {render}ms)",
+    "historyRowsLabel": "history-rows {wallet}",
+    "historyRows": "{total}ms after open: API wait {api}ms, parse {parse}ms, render {render}ms, {fills} fills"
+  }
+}

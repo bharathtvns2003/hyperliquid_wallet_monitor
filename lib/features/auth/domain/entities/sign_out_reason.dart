@@ -1,0 +1,1 @@
+enum SignOutReason { signedOut, reset }

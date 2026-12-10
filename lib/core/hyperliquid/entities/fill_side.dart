@@ -1,0 +1,1 @@
+enum FillSide { buy, sell }

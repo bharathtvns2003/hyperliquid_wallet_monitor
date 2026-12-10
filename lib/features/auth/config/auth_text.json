@@ -1,0 +1,22 @@
+{
+  "signIn": {
+    "title": "Sign in",
+    "appName": "Hyperliquid Wallet Monitor",
+    "intro": "Choose a local demo profile. Each profile keeps its own alert rules, inbox and alert checkpoints.",
+    "continueToLink": "Sign in to continue to the linked page",
+    "cancel": "Cancel",
+    "continueAs": "Continue as {name}"
+  },
+  "menu": {
+    "tooltip": "Menu",
+    "signedInAs": "Signed in as {name}",
+    "diagnostics": "Diagnostics",
+    "switchProfile": "Switch profile / sign out",
+    "resetSession": "Reset session (simulate expiry)",
+    "noName": "-"
+  },
+  "signOutReasons": {
+    "signedOut": "Signed out. Choose a profile.",
+    "reset": "Your session was reset. Sign in again."
+  }
+}

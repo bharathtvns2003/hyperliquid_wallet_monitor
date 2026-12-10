@@ -18,33 +18,58 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Live Hyperliquid wallet trades and alerts.">
 
   <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
+    Lay out under the display cutout / home indicator so SafeArea and
+    MediaQuery.paddingOf report real insets. Without this, the browser keeps
+    the app clear of them and padding stays zero.
   -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="wallet_monitor">
+  <meta name="apple-mobile-web-app-title" content="Wallet Monitor">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>wallet_monitor</title>
+  <title>Wallet Monitor</title>
   <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0D171C">
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      background-color: #0D171C;
+      color-scheme: dark;
+    }
+  </style>
 </head>
 <body>
+  <!-- Paint timings for the Diagnostics screen and the console. FCP is the
+       browser's first paint; flutter-first-frame is when Flutter's first frame
+       is on screen. Both are ms since navigation start. -->
+  <script>
+    window.__walletMonitorVitals = {};
+    try {
+      new PerformanceObserver(function (list) {
+        list.getEntries().forEach(function (e) {
+          if (e.name === 'first-contentful-paint') {
+            window.__walletMonitorVitals.fcp = e.startTime;
+            console.log('[perf] first-contentful-paint ' + Math.round(e.startTime) + 'ms');
+          }
+        });
+      }).observe({ type: 'paint', buffered: true });
+    } catch (_) {}
+    window.addEventListener('flutter-first-frame', function () {
+      var t = performance.now();
+      window.__walletMonitorVitals.firstFrame = t;
+      console.log('[perf] flutter-first-frame ' + Math.round(t) + 'ms');
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

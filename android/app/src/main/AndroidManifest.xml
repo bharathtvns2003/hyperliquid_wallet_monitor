@@ -26,12 +26,15 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- walletdemo://wallets/<address>; parsed and validated in Dart. -->
+            <!-- Every walletdemo:// link (walletdemo://wallets/<address>,
+                 walletdemo:///wallets/<address>, and bad ones) reaches the
+                 app, as on iOS. pathFromAppLink validates it in Dart and bad
+                 links show /link-error instead of silently doing nothing. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="walletdemo" android:host="wallets"/>
+                <data android:scheme="walletdemo"/>
             </intent-filter>
             <!-- Links are routed by app_links + our validator, not Flutter's
                  default deep-link router. -->

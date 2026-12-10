@@ -1,0 +1,40 @@
+{
+  "common": {
+    "backToWatchlist": "Back to watchlist",
+    "retry": "Retry",
+    "unknownWallet": "Unknown wallet",
+    "lastTradePrefix": "Last trade "
+  },
+  "side": {
+    "buy": "BUY",
+    "sell": "SELL"
+  },
+  "relativeTime": {
+    "justNow": "just now",
+    "secondsAgo": "{n}s ago",
+    "minutesAgo": "{n}m ago",
+    "hoursAgo": "{n}h ago",
+    "daysAgo": "{n}d ago"
+  },
+  "walletConfig": {
+    "invalidAddress": "Invalid address for \"{label}\"",
+    "duplicateAddress": "Duplicate address {address}",
+    "tooManyWallets": "Only {max} wallets are monitored; {address} ignored"
+  },
+  "api": {
+    "timedOut": "Hyperliquid request timed out",
+    "unreachable": "Network error: unable to reach Hyperliquid",
+    "rateLimited": "Rate limited by Hyperliquid; retrying later",
+    "httpError": "Hyperliquid returned HTTP {status}",
+    "malformed": "Malformed response from Hyperliquid"
+  },
+  "socket": {
+    "noNetwork": "No network connection",
+    "couldNotOpen": "Could not open connection",
+    "connectionFailed": "Connection failed",
+    "connectionError": "Connection error",
+    "closedByServer": "Connection closed by server",
+    "serverError": "Server error",
+    "heartbeatTimedOut": "Heartbeat timed out"
+  }
+}

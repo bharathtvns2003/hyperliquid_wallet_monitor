@@ -1,11 +1,11 @@
 {
-    "name": "wallet_monitor",
-    "short_name": "wallet_monitor",
+    "name": "Wallet Monitor",
+    "short_name": "Wallets",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0D171C",
+    "theme_color": "#0D171C",
+    "description": "Live Hyperliquid wallet trades and alerts.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

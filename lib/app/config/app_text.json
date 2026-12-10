@@ -1,0 +1,19 @@
+{
+  "title": "Hyperliquid Wallet Monitor",
+  "alertBanner": {
+    "single": "{label}: {side} {coin} worth {usd}",
+    "many": "{n} new trade alerts",
+    "view": "View",
+    "inbox": "Inbox"
+  },
+  "errors": {
+    "linkNotRecognised": {
+      "title": "Link not recognised",
+      "message": "This link is not a valid wallet link. Wallet links look like walletdemo://wallets/0x… and must point to a configured wallet."
+    },
+    "pageNotFound": {
+      "title": "Page not found",
+      "message": "This page does not exist."
+    }
+  }
+}

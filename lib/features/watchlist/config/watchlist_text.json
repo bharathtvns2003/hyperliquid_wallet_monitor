@@ -1,0 +1,10 @@
+{
+  "title": "Watchlist",
+  "configError": "Config: {error}",
+  "noWallets": "No wallets configured.",
+  "tile": {
+    "noPerpFills": "No perp fills returned by Hyperliquid",
+    "waiting": "Waiting for data…",
+    "latestTrade": "{coin} {sz} @ {px} · {usd}"
+  }
+}
