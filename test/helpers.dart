@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import 'package:wallet_monitor/core/hyperliquid/models/parsed_fills.dart';
 import 'package:wallet_monitor/core/hyperliquid/rate_limiter.dart';
 import 'package:wallet_monitor/core/network/api_client.dart';
 import 'package:wallet_monitor/core/network/payload_limit.dart';
@@ -54,6 +56,8 @@ FillsRemote fakeFillsRemote(
 ) => FillsRemote(
   client: fakeApiClient(handler),
   limiter: RateLimiter(budgetPerMinute: 1 << 30),
+  // No isolate: its start-up time made timed tests flaky on a busy machine.
+  decode: (body) async => ParsedFills.parse(jsonDecode(body)),
 );
 
 FillsRemote failingFillsRemote({int statusCode = 500}) =>

@@ -50,110 +50,117 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
           padding: const EdgeInsets.all(16),
           child: ListView(
             children: [
-            Text(
-              context.diagnosticsText.profile(
-                name: profile?.name ?? text.noCheckpoint,
+              Text(
+                context.diagnosticsText.profile(
+                  name: profile?.name ?? text.noCheckpoint,
+                ),
               ),
-            ),
-            Text(
-              s.lastError == null
-                  ? context.diagnosticsText.socket(status: s.status.name)
-                  : context.diagnosticsText.socketWithError(
-                      status: s.status.name,
-                      error: core.socket.of(
-                        s.lastError!,
-                        serverMessage: s.serverMessage,
+              Text(
+                s.lastError == null
+                    ? context.diagnosticsText.socket(status: s.status.name)
+                    : context.diagnosticsText.socketWithError(
+                        status: s.status.name,
+                        error: core.socket.of(
+                          s.lastError!,
+                          serverMessage: s.serverMessage,
+                        ),
                       ),
+              ),
+              if (s.lastMessageAt != null)
+                Text(
+                  context.diagnosticsText.lastFrame(
+                    ago: core.relativeTime.since(
+                      s.lastMessageAt!.millisecondsSinceEpoch,
                     ),
-            ),
-            if (s.lastMessageAt != null)
-              Text(
-                context.diagnosticsText.lastFrame(
-                  ago: core.relativeTime.since(
-                    s.lastMessageAt!.millisecondsSinceEpoch,
                   ),
                 ),
-              ),
-            Text(
-              context.diagnosticsText.restWeight(
-                used: limiter.usedLastMinute,
-                budget: limiter.budgetPerMinute,
-              ),
-            ),
-            const Divider(),
-            for (final feed in feeds) ...[
-              Text(feed.wallet.label, style: theme.titleSmall),
               Text(
-                context.diagnosticsText.feedLine(
-                  retained: feed.current.fills.length,
-                  history: feed.current.historyStatus.name,
-                  sync: feed.current.syncStatus.name,
-                  gaps: feed.current.gaps.length,
-                  reachedStart: feed.current.reachedStart,
-                  historyMs:
-                      feed.timings.historyNetworkMs?.toString() ??
-                      text.noCheckpoint,
-                  parseMs:
-                      feed.timings.historyParseMs?.toString() ??
-                      text.noCheckpoint,
-                  malformed: feed.current.malformedCount,
-                  checkpoint: _ckpt(
-                    text,
-                    alerts.checkpointFor(feed.wallet.address)?.time,
-                  ),
-                  keysAtTime:
-                      alerts.checkpointFor(feed.wallet.address)?.keys.length ??
-                      0,
+                context.diagnosticsText.restWeight(
+                  used: limiter.usedLastMinute,
+                  budget: limiter.budgetPerMinute,
                 ),
-                style: mono,
               ),
-              const SizedBox(height: 8),
-            ],
-            const Divider(),
-            Text(text.performance.title, style: theme.titleSmall),
-            Text(
-              text.performance.frames(
-                frames: FrameStats.frames,
-                slow: FrameStats.slowFrames,
-              ),
-              style: mono,
-            ),
-            Text(
-              text.performance.worstFrame(
-                buildMs: FrameStats.worstBuild.inMilliseconds,
-                rasterMs: FrameStats.worstRaster.inMilliseconds,
-              ),
-              style: mono,
-            ),
-            if (WebVitals.firstContentfulPaintMs case final ms?)
-              Text(text.performance.webFcp(ms: ms), style: mono),
-            if (WebVitals.firstFlutterFrameMs case final ms?)
-              Text(text.performance.webFirstFrame(ms: ms), style: mono),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                onPressed: () => setState(FrameStats.reset),
-                child: Text(text.performance.resetFrames),
-              ),
-            ),
-            const Divider(),
-            Text(
-              context.diagnosticsText.timings.title,
-              style: theme.titleSmall,
-            ),
-            if (PerfLog.entries.isEmpty)
-              Text(context.diagnosticsText.timings.empty),
-            for (final e in PerfLog.entries)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  context.diagnosticsText.timings.entry(
-                    label: e.label,
-                    detail: e.detail,
+              const Divider(),
+              for (final feed in feeds) ...[
+                Text(feed.wallet.label, style: theme.titleSmall),
+                Text(
+                  context.diagnosticsText.feedLine(
+                    retained: feed.current.fills.length,
+                    history: feed.current.historyStatus.name,
+                    sync: feed.current.syncStatus.name,
+                    gaps: feed.current.gaps.length,
+                    reachedStart: feed.current.reachedStart,
+                    historyMs:
+                        feed.timings.historyNetworkMs?.toString() ??
+                        text.noCheckpoint,
+                    parseMs:
+                        feed.timings.historyParseMs?.toString() ??
+                        text.noCheckpoint,
+                    malformed: feed.current.malformedCount,
+                    checkpoint: _ckpt(
+                      text,
+                      alerts.checkpointFor(feed.wallet.address)?.time,
+                    ),
+                    keysAtTime:
+                        alerts
+                            .checkpointFor(feed.wallet.address)
+                            ?.keys
+                            .length ??
+                        0,
                   ),
                   style: mono,
                 ),
+                const SizedBox(height: 8),
+              ],
+              const Divider(),
+              Text(text.performance.title, style: theme.titleSmall),
+              Text(
+                text.performance.frames(
+                  frames: FrameStats.frames,
+                  hz: FrameStats.refreshRate.round(),
+                  budgetMs: (FrameStats.budget.inMicroseconds / 1000)
+                      .toStringAsFixed(1),
+                  slow: FrameStats.slowFrames,
+                  over60Hz: FrameStats.over60HzFrames,
+                ),
+                style: mono,
               ),
+              Text(
+                text.performance.worstFrame(
+                  buildMs: FrameStats.worstBuild.inMilliseconds,
+                  rasterMs: FrameStats.worstRaster.inMilliseconds,
+                ),
+                style: mono,
+              ),
+              if (WebVitals.firstContentfulPaintMs case final ms?)
+                Text(text.performance.webFcp(ms: ms), style: mono),
+              if (WebVitals.firstFlutterFrameMs case final ms?)
+                Text(text.performance.webFirstFrame(ms: ms), style: mono),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () => setState(FrameStats.reset),
+                  child: Text(text.performance.resetFrames),
+                ),
+              ),
+              const Divider(),
+              Text(
+                context.diagnosticsText.timings.title,
+                style: theme.titleSmall,
+              ),
+              if (PerfLog.entries.isEmpty)
+                Text(context.diagnosticsText.timings.empty),
+              for (final e in PerfLog.entries)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    context.diagnosticsText.timings.entry(
+                      label: e.label,
+                      detail: e.detail,
+                    ),
+                    style: mono,
+                  ),
+                ),
             ],
           ),
         ),

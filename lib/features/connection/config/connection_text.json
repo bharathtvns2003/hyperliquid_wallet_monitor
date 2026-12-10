@@ -4,6 +4,7 @@
     "liveGap": "Live · history gap",
     "live": "Live",
     "subscribing": "Subscribing…",
+    "subscriptionFailed": "Not subscribed",
     "connecting": "Connecting…",
     "reconnectingIn": "Reconnecting in {secs}s",
     "reconnecting": "Reconnecting…",

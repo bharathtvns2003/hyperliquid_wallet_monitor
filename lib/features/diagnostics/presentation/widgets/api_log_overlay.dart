@@ -58,64 +58,71 @@ class _ApiLogOverlayState extends State<ApiLogOverlay> {
             top: 0,
             bottom: 0,
             width: _panelWidth,
-            child: Material(
-              elevation: 8,
-              color: colors.bgElevated,
-              child: SafeArea(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              text.title,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: _entries.isEmpty
-                                ? null
-                                : () => ApiLogStore.instance.clear(),
-                            child: Text(text.clear),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close, size: 20),
-                            onPressed: () => setState(() => _open = false),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Divider(height: 1, color: colors.borderMuted),
-                    Expanded(
-                      child: _entries.isEmpty
-                          ? Center(
+            // Follows the finger and closes on a swipe to the left.
+            child: Dismissible(
+              key: const ValueKey('apiLogPanel'),
+              direction: DismissDirection.endToStart,
+              resizeDuration: null,
+              onDismissed: (_) => setState(() => _open = false),
+              child: Material(
+                elevation: 8,
+                color: colors.bgElevated,
+                child: SafeArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                        child: Row(
+                          children: [
+                            Expanded(
                               child: Text(
-                                text.empty,
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: colors.textTertiary),
+                                text.title,
+                                style: Theme.of(context).textTheme.titleSmall,
                               ),
-                            )
-                          : ListView.builder(
-                              padding: const EdgeInsets.only(bottom: 24),
-                              itemCount: _entries.length,
-                              itemBuilder: (context, i) {
-                                final entry = _entries[i];
-                                return _ApiLogTile(
-                                  entry: entry,
-                                  expanded: _expandedId == entry.id,
-                                  onToggle: () => setState(() {
-                                    _expandedId = _expandedId == entry.id
-                                        ? null
-                                        : entry.id;
-                                  }),
-                                );
-                              },
                             ),
-                    ),
-                  ],
+                            TextButton(
+                              onPressed: _entries.isEmpty
+                                  ? null
+                                  : () => ApiLogStore.instance.clear(),
+                              child: Text(text.clear),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close, size: 20),
+                              onPressed: () => setState(() => _open = false),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Divider(height: 1, color: colors.borderMuted),
+                      Expanded(
+                        child: _entries.isEmpty
+                            ? Center(
+                                child: Text(
+                                  text.empty,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: colors.textTertiary),
+                                ),
+                              )
+                            : ListView.builder(
+                                padding: const EdgeInsets.only(bottom: 24),
+                                itemCount: _entries.length,
+                                itemBuilder: (context, i) {
+                                  final entry = _entries[i];
+                                  return _ApiLogTile(
+                                    entry: entry,
+                                    expanded: _expandedId == entry.id,
+                                    onToggle: () => setState(() {
+                                      _expandedId = _expandedId == entry.id
+                                          ? null
+                                          : entry.id;
+                                    }),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -160,7 +167,8 @@ class _ApiLogTile extends StatelessWidget {
     final colors = HlColors.of(context);
     final text = context.diagnosticsText.apiLog;
     final theme = Theme.of(context);
-    final ok = entry.statusCode != null &&
+    final ok =
+        entry.statusCode != null &&
         entry.statusCode! >= 200 &&
         entry.statusCode! < 300;
     final statusColor = entry.pending
@@ -170,10 +178,7 @@ class _ApiLogTile extends StatelessWidget {
         : colors.green;
     final title = entry.pending
         ? text.statusPending(method: entry.method)
-        : text.status(
-            method: entry.method,
-            status: entry.statusCode ?? 0,
-          );
+        : text.status(method: entry.method, status: entry.statusCode ?? 0);
 
     return InkWell(
       onTap: onToggle,
@@ -236,10 +241,7 @@ class _ApiLogTile extends StatelessWidget {
                 label: text.requestHeaders,
                 body: _formatMap(entry.requestHeaders),
               ),
-              _Section(
-                label: text.request,
-                body: entry.requestBody ?? '—',
-              ),
+              _Section(label: text.request, body: entry.requestBody ?? '—'),
               if (entry.responseHeaders.isNotEmpty)
                 _Section(
                   label: text.responseHeaders,

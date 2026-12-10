@@ -72,9 +72,7 @@ class _WalletMonitorAppState extends State<WalletMonitorApp> {
   }
 
   void _persistRoute() {
-    final path = restorablePath(
-      _router.routerDelegate.currentConfiguration.uri.path,
-    );
+    final path = restorablePath(Navigation.topPath(_router));
     if (path == null) return;
     unawaited(widget.storage.setString(AppStorage.lastPathKey, path));
   }
@@ -94,18 +92,8 @@ class _WalletMonitorAppState extends State<WalletMonitorApp> {
     }
   }
 
-  void _onAppLink(Uri uri) {
-    final path = pathFromAppLink(uri);
-    if (!widget.auth.state.isSignedIn) {
-      // Wallet paths stay in ?from= until sign-in. /link-error is public.
-      Navigation.pushReplacement(path);
-      return;
-    }
-    if (Navigation.currentPath == path) return;
-    // Push so Back returns to the screen the user was on (the watchlist on
-    // a cold start, since every route is nested under it).
-    Navigation.push(path);
-  }
+  void _onAppLink(Uri uri) =>
+      openAppLink(uri, signedIn: widget.auth.state.isSignedIn);
 
   void _showAlertBanner(List<AlertItem> items) {
     if (!widget.auth.state.isSignedIn || items.isEmpty) return;
@@ -123,7 +111,7 @@ class _WalletMonitorAppState extends State<WalletMonitorApp> {
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
+          content: Text(text, maxLines: 3, overflow: TextOverflow.ellipsis),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 4),
           action: SnackBarAction(
@@ -133,10 +121,11 @@ class _WalletMonitorAppState extends State<WalletMonitorApp> {
               final session = widget.sessions.state.session;
               if (session == null || session.isClosed) return;
               if (items.length == 1) {
+                // Opening an alert goes to the wallet it is about.
                 session.alerts.add(AlertMarkedRead(latest.id));
-                Navigation.push(AppRoutes.wallet(latest.address));
+                Navigation.open(AppRoutes.wallet(latest.address));
               } else {
-                Navigation.push(AppRoutes.alerts);
+                Navigation.open(AppRoutes.alerts);
               }
             },
           ),

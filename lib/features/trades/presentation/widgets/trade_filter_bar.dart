@@ -88,14 +88,8 @@ class _TradeFilterBarState extends State<TradeFilterBar> {
                 builder: (context, side) => SegmentedButton<SideFilter>(
                   showSelectedIcon: false,
                   segments: [
-                    ButtonSegment(
-                      value: SideFilter.all,
-                      label: Text(text.all),
-                    ),
-                    ButtonSegment(
-                      value: SideFilter.buy,
-                      label: Text(text.buy),
-                    ),
+                    ButtonSegment(value: SideFilter.all, label: Text(text.all)),
+                    ButtonSegment(value: SideFilter.buy, label: Text(text.buy)),
                     ButtonSegment(
                       value: SideFilter.sell,
                       label: Text(text.sell),

@@ -9,7 +9,8 @@ const _idKey = 'apiLogId';
 
 /// Records request headers/body and response (or error) into [ApiLogStore].
 class ApiLogInterceptor extends Interceptor {
-  ApiLogInterceptor({ApiLogStore? store}) : _store = store ?? ApiLogStore.instance;
+  ApiLogInterceptor({ApiLogStore? store})
+    : _store = store ?? ApiLogStore.instance;
 
   final ApiLogStore _store;
 
@@ -32,7 +33,8 @@ class ApiLogInterceptor extends Interceptor {
     final options = response.requestOptions;
     final id = options.extra[_idKey] as int?;
     if (id != null) {
-      final start = options.extra[_startKey] as int? ??
+      final start =
+          options.extra[_startKey] as int? ??
           DateTime.now().millisecondsSinceEpoch;
       _store.complete(
         id,
@@ -50,7 +52,8 @@ class ApiLogInterceptor extends Interceptor {
     final options = err.requestOptions;
     final id = options.extra[_idKey] as int?;
     if (id != null) {
-      final start = options.extra[_startKey] as int? ??
+      final start =
+          options.extra[_startKey] as int? ??
           DateTime.now().millisecondsSinceEpoch;
       final response = err.response;
       _store.complete(
@@ -83,9 +86,7 @@ class ApiLogInterceptor extends Interceptor {
     if (data == null) return null;
     if (data is String) return _truncate(_prettyJsonString(data) ?? data);
     try {
-      return _truncate(
-        const JsonEncoder.withIndent('  ').convert(data),
-      );
+      return _truncate(const JsonEncoder.withIndent('  ').convert(data));
     } catch (_) {
       return _truncate('$data');
     }

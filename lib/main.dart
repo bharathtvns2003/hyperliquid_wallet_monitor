@@ -20,8 +20,9 @@ Future<void> main() async {
   usePathUrlStrategy();
   GoRouter.optionURLReflectsImperativeAPIs = true;
 
-  final texts = await AppTexts.load();
-  final storage = await AppStorage.open();
+  // Independent: on web the text configs are network fetches, so load them
+  // alongside storage instead of one after the other.
+  final (texts, storage) = await (AppTexts.load(), AppStorage.open()).wait;
   final registry = WalletRegistry.fromConfig(kConfiguredWallets);
   final connectivity = Connectivity();
   final auth = AuthBloc(storage: storage);

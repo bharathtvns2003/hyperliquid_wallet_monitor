@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'package:wallet_monitor/core/hyperliquid/models/parsed_fills.dart';
 import 'package:wallet_monitor/core/utils/format.dart';
 
-// Frames at least this big are decoded off the UI isolate.
+// Frames at least this big go through compute(): another isolate on mobile.
+// Web has no isolates, so there they are still decoded on the main thread.
 const int kSocketIsolateBytes = 32 * 1024;
 
 // One decoded socket frame. [decode] is a static so it can run in an isolate.

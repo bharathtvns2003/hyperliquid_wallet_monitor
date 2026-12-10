@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import 'package:wallet_monitor/app/session/monitor_session.dart';
 import 'package:wallet_monitor/app/theme/app_theme.dart';
 import 'package:wallet_monitor/core/clock/clock_bloc.dart';
 import 'package:wallet_monitor/core/config/wallet_registry.dart';
+import 'package:wallet_monitor/core/routing/app_routes.dart';
 import 'package:wallet_monitor/core/routing/navigation.dart';
 import 'package:wallet_monitor/core/storage/app_storage.dart';
 import 'package:wallet_monitor/features/auth/presentation/bloc/auth_bloc.dart';
@@ -203,6 +206,107 @@ void main() {
     await settle(tester);
     expect(location(), '/sign-in');
     expect(find.text('Whale'), findsNothing);
+    await shutdown(tester);
+  });
+
+  testWidgets('signing out drops the screen the last profile was on', (
+    tester,
+  ) async {
+    await boot(tester);
+    await signInAsFirstProfile(tester);
+    router.go('/wallets/$addr');
+    await settle(tester);
+    auth.add(const AuthSignOutRequested(reason: SignOutReason.signedOut));
+    await settle(tester);
+    expect(
+      router.routerDelegate.currentConfiguration.uri.toString(),
+      '/sign-in',
+    );
+
+    await signInAsFirstProfile(tester);
+    expect(location(), '/');
+    await shutdown(tester);
+  });
+
+  testWidgets('the top path follows pushed screens', (tester) async {
+    await boot(tester);
+    await signInAsFirstProfile(tester);
+    router.push('/wallets/$addr');
+    await settle(tester);
+    expect(Navigation.currentPath, '/wallets/$addr');
+    router.pop();
+    await settle(tester);
+    expect(Navigation.currentPath, '/');
+    await shutdown(tester);
+  });
+
+  testWidgets('diagnostics loads on first visit', (tester) async {
+    await boot(tester);
+    await signInAsFirstProfile(tester);
+    router.push('/diagnostics');
+    await settle(tester);
+    await settle(tester);
+    expect(find.text(testTexts.diagnostics.title), findsOneWidget);
+    await shutdown(tester);
+  });
+
+  testWidgets('opening a wallet from the inbox does not stack copies', (
+    tester,
+  ) async {
+    await boot(tester);
+    await signInAsFirstProfile(tester);
+    Navigation.push(AppRoutes.wallet(addr));
+    await settle(tester);
+    for (var i = 0; i < 3; i++) {
+      Navigation.push(AppRoutes.alerts);
+      await settle(tester);
+      Navigation.open(AppRoutes.wallet(addr));
+      await settle(tester);
+      expect(Navigation.currentPath, AppRoutes.wallet(addr));
+    }
+
+    router.pop();
+    await settle(tester);
+    expect(Navigation.currentPath, AppRoutes.home);
+    expect(router.canPop(), isFalse);
+    await shutdown(tester);
+  });
+
+  testWidgets('opening an inbox alert goes to its wallet', (tester) async {
+    final alert = {
+      'id': '$addr|1:1',
+      'address': addr,
+      'label': 'Whale',
+      'coin': 'BTC',
+      'side': 'B',
+      'px': '100000',
+      'sz': '1',
+      'notional': 100000.0,
+      'threshold': 50000.0,
+      'fillTime': 1796900000000,
+      'createdAt': 1796900000500,
+      'read': false,
+    };
+    await boot(
+      tester,
+      prefs: {
+        AppStorage.sessionKey: 'alice',
+        AppStorage.inboxKey('alice'): jsonEncode([alert]),
+      },
+    );
+    Navigation.push(AppRoutes.alerts);
+    await settle(tester);
+    expect(find.byIcon(Icons.notifications_active), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.notifications_active));
+    await settle(tester);
+    expect(Navigation.currentPath, AppRoutes.wallet(addr));
+    expect(sessions.state.session!.alerts.state.unreadCount, 0);
+
+    // Back returns to the inbox it was opened from.
+    router.pop();
+    await settle(tester);
+    expect(Navigation.currentPath, AppRoutes.alerts);
     await shutdown(tester);
   });
 }

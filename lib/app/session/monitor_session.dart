@@ -117,11 +117,16 @@ class MonitorSession {
     _foreground = false;
     _snapshotConn.clear();
     socket.stop();
-    await _connSub?.cancel();
-    _connSub = null;
+    // Feeds stop before the first await: a quick resume must not be undone by
+    // the rest of this pause.
     for (final f in feeds.values) {
       f.pause();
     }
+    // After the feeds drop their requests, so the aborts are ignored.
+    fillsRemote.cancelPending();
+    final connectivity = _connSub;
+    _connSub = null;
+    await connectivity?.cancel();
     await alertsRepository.flush();
   }
 
@@ -176,6 +181,7 @@ class MonitorSession {
     for (final f in feeds.values) {
       f.pause();
     }
+    fillsRemote.cancelPending();
     try {
       await alertsRepository.deactivate();
     } finally {

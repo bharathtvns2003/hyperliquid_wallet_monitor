@@ -18,18 +18,21 @@
     "fillSize": "Size {sz} · Price {px}",
     "noMatches": "No loaded fills match the filters.",
     "noFills": "Hyperliquid returned no perpetual fills for this wallet.",
+    "nothingToShow": "No fills to show.",
     "newTrades": {
       "one": "1 new trade",
       "other": "{n} new trades"
     },
     "historyFailed": "Recent history failed to load: {error}. Showing live fills only.",
     "refreshFailed": "Refresh failed: {error}. Showing previously loaded fills.",
+    "rateLimited": "Waiting for the API rate limit, about {secs}s.",
     "gap": "Fills between {from} and {to} may be missing. {reason}",
     "malformed": {
       "one": "1 malformed record from the API was skipped.",
       "other": "{n} malformed records from the API were skipped."
     },
     "startOfHistory": "Start of available history ({n} fills loaded; the API exposes at most the 10,000 most recent fills).",
+    "atCapacity": "Showing the {n} most recent fills, the most this list keeps.",
     "loadOlder": "Load older fills"
   },
   "gaps": {
@@ -37,7 +40,8 @@
     "recovering": "Recovering missed fills…",
     "couldNotRecover": "Could not recover: {error}",
     "tooManyToRecover": "Too many fills to recover within API limits",
-    "tooManyInRange": "Too many fills in this range; try again"
+    "tooManyInRange": "Too many fills in this range; try again",
+    "noLongerAvailable": "These fills are older than the API keeps and cannot be recovered"
   },
   "timings": {
     "firstRowLabel": "first-row {wallet}",

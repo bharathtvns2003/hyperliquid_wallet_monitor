@@ -10,8 +10,12 @@ import '../../../helpers.dart';
 
 const addr = '0xf5d81a135f756ca16544e53c20fc20643ec3ad53';
 
-Future<void> settle() =>
-    Future<void>.delayed(const Duration(milliseconds: 250));
+Future<void> settle() async {
+  await Future<void>.delayed(const Duration(milliseconds: 250));
+  // On a busy machine the timer can fire with a response still part-way
+  // through, so let queued events run too.
+  await pumpEventQueue();
+}
 
 void main() {
   late WalletFeedRepository feed;
@@ -83,6 +87,24 @@ void main() {
     await settle();
     expect(view.state.filtered.every((f) => f.coin == 'BTC'), isTrue);
     expect(view.state.visibleCount, 10);
+  });
+
+  test('an arriving exact symbol does not hide prefix matches', () async {
+    feed.onLive(
+      ParsedFills.parse([rawFill(time: 21, tid: 21, coin: 'SOLX')]),
+      1,
+    );
+    await settle();
+    view.add(const TradeFeedSymbolChanged('sol'));
+    await settle();
+    expect(view.state.visibleCount, 1);
+
+    feed.onLive(
+      ParsedFills.parse([rawFill(time: 22, tid: 22, coin: 'SOL')]),
+      1,
+    );
+    await settle();
+    expect(view.state.visibleCount, 2);
   });
 
   test('scrolled down: new fills are held back and counted', () async {

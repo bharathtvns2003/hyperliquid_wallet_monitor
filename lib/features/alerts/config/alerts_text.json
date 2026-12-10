@@ -3,11 +3,26 @@
     "titleWithUnread": "Alerts ({n} unread)",
     "title": "Alerts",
     "markAllRead": "Mark all read",
+    "details": "Alert details",
     "clear": "Clear inbox",
     "empty": "No alerts yet. Set a threshold from a wallet's alert settings; matching live trades appear here.",
     "badgeOverflow": "99+",
     "itemTitle": "{label}: {coin} {usd}",
     "itemSubtitle": "{sz} @ {px} · {time} · ≥ {threshold}"
+  },
+  "details": {
+    "title": "{coin} trade alert",
+    "wallet": "Wallet",
+    "address": "Address",
+    "side": "Side",
+    "size": "Size",
+    "price": "Price",
+    "value": "Trade value",
+    "threshold": "Alert threshold",
+    "tradedAt": "Traded at",
+    "alertedAt": "Alerted at",
+    "openWallet": "Open wallet",
+    "editRule": "Alert settings"
   },
   "settings": {
     "walletNotConfigured": "This wallet is not in the current configuration.",

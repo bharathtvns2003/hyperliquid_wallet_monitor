@@ -15,6 +15,10 @@ void main() {
   test('threshold input parsing', () {
     expect(parseThresholdInput(r'$10,000.5'), 10000.5);
     expect(parseThresholdInput(' 250 '), 250);
+    expect(parseThresholdInput('1,234,567'), 1234567);
+    expect(parseThresholdInput('10,5'), isNull);
+    expect(parseThresholdInput('1,00'), isNull);
+    expect(parseThresholdInput(r'1$000'), isNull);
     expect(parseThresholdInput('1e5'), isNull);
     expect(parseThresholdInput('abc'), isNull);
     expect(parseThresholdInput(''), isNull);

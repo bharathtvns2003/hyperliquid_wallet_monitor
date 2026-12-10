@@ -92,11 +92,19 @@ void main() {
 
   test('mobile relaunch restores the last path only when signed in', () {
     expect(
-      initialAppLocation(isWeb: false, signedIn: true, savedPath: '/wallets/$a'),
+      initialAppLocation(
+        isWeb: false,
+        signedIn: true,
+        savedPath: '/wallets/$a',
+      ),
       '/wallets/$a',
     );
     expect(
-      initialAppLocation(isWeb: false, signedIn: false, savedPath: '/wallets/$a'),
+      initialAppLocation(
+        isWeb: false,
+        signedIn: false,
+        savedPath: '/wallets/$a',
+      ),
       '/',
     );
     expect(

@@ -10,6 +10,13 @@ class RateLimiter {
   final DateTime Function() _clock;
   final Queue<({DateTime at, int weight})> _spent = Queue();
   DateTime? _cooldownUntil;
+  DateTime? _waitingUntil;
+
+  // When a held-back request can go, or null if nothing is waiting.
+  DateTime? get waitingUntil {
+    final until = _waitingUntil;
+    return until != null && until.isAfter(_clock()) ? until : null;
+  }
 
   int get usedLastMinute {
     _prune();
@@ -29,6 +36,7 @@ class RateLimiter {
       final now = _clock();
       final cooldown = _cooldownUntil;
       if (cooldown != null && cooldown.isAfter(now)) {
+        _waitingUntil = cooldown;
         await Future<void>.delayed(cooldown.difference(now));
         continue;
       }
@@ -41,6 +49,7 @@ class RateLimiter {
       final wait = _spent.first.at
           .add(const Duration(minutes: 1))
           .difference(now);
+      _waitingUntil = now.add(wait);
       await Future<void>.delayed(
         wait.isNegative ? const Duration(milliseconds: 50) : wait,
       );

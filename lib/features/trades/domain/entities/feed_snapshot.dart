@@ -14,6 +14,7 @@ class FeedSnapshot extends Equatable {
     this.historyStatus = HistoryStatus.notLoaded,
     this.historyError,
     this.reachedStart = false,
+    this.atCapacity = false,
     this.loadingOlder = false,
     this.olderError,
     this.syncStatus = SyncStatus.waiting,
@@ -31,6 +32,9 @@ class FeedSnapshot extends Equatable {
   final HistoryStatus historyStatus;
   final ApiException? historyError;
   final bool reachedStart;
+
+  // The list is full, so older fills would be dropped as soon as they load.
+  final bool atCapacity;
   final bool loadingOlder;
   final OlderFillsError? olderError;
   final SyncStatus syncStatus;
@@ -53,6 +57,7 @@ class FeedSnapshot extends Equatable {
     historyStatus,
     historyError,
     reachedStart,
+    atCapacity,
     loadingOlder,
     olderError,
     syncStatus,

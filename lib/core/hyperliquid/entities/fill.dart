@@ -17,6 +17,7 @@ class Fill extends Equatable implements Comparable<Fill> {
     required this.price,
     required this.size,
   }) : notional = price * size,
+       symbol = coin.toUpperCase(),
        key = _keyFor(
          tid: tid,
          oid: oid,
@@ -27,6 +28,7 @@ class Fill extends Equatable implements Comparable<Fill> {
        );
 
   final String coin;
+  final String symbol; // upper-cased once, for filtering
   final String px; // kept as a string so we don't round
   final String sz;
   final FillSide side;

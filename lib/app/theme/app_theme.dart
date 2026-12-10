@@ -73,8 +73,12 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         surfaceTintColor: const Color(0x00000000),
         centerTitle: false,
-        // Pull the title in toward the back arrow.
-        titleSpacing: 0,
+        // Material's standard inset. 0 pulled the title toward the back
+        // arrow but left it touching the screen edge on top-level pages
+        // (watchlist), which have no back arrow.
+        titleSpacing: NavigationToolbar.kMiddleSpacing,
+        // Keep the last action icon off the right edge.
+        actionsPadding: const EdgeInsets.only(right: 8),
       ),
       cardTheme: CardThemeData(
         color: c.bgCard,

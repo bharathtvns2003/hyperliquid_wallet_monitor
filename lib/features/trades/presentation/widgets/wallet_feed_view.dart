@@ -30,7 +30,9 @@ class _WalletFeedViewState extends State<WalletFeedView> {
   double _scrollOffset = 0;
 
   final _openWatch = Stopwatch()..start();
-  late final int _openedAtMs = DateTime.now().millisecondsSinceEpoch;
+  // Not `late`: a late initializer runs on first read (the first row), not
+  // when the page opens, which skewed the API-vs-memory split.
+  final int _openedAtMs = DateTime.now().millisecondsSinceEpoch;
   bool _firstRowLogged = false;
   bool _historyRowsLogged = false;
 
@@ -76,6 +78,7 @@ class _WalletFeedViewState extends State<WalletFeedView> {
       a.feed.historyStatus != b.feed.historyStatus ||
       a.feed.loadingOlder != b.feed.loadingOlder ||
       a.feed.reachedStart != b.feed.reachedStart ||
+      a.feed.atCapacity != b.feed.atCapacity ||
       a.feed.olderError != b.feed.olderError ||
       a.feed.snapshotSeen != b.feed.snapshotSeen;
 

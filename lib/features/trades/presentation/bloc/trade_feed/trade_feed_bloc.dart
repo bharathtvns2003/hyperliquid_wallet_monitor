@@ -47,7 +47,13 @@ class TradeFeedBloc extends Bloc<TradeFeedEvent, TradeFeedState> {
   ) {
     final saved =
         filters?.read(repository.wallet.address) ?? const TradeFilters();
-    return _derive(repository.current, saved.symbol, saved.side, null, 0);
+    return _derive(
+      TradeFeedState(
+        feed: repository.current,
+        symbol: saved.symbol,
+        side: saved.side,
+      ),
+    );
   }
 
   Future<void> _save(TradeFeedState s) {
@@ -69,7 +75,16 @@ class TradeFeedBloc extends Bloc<TradeFeedEvent, TradeFeedState> {
   ) async {
     final symbol = event.symbol.trim().toUpperCase();
     if (symbol == state.symbol) return;
-    emit(_derive(state.feed, symbol, state.side, null, state.filterSeq + 1));
+    emit(
+      _derive(
+        state.copyWith(
+          symbol: symbol,
+          symbolExact: () => null,
+          anchor: () => null,
+          filterSeq: state.filterSeq + 1,
+        ),
+      ),
+    );
     await _save(state);
   }
 
@@ -79,69 +94,61 @@ class TradeFeedBloc extends Bloc<TradeFeedEvent, TradeFeedState> {
   ) async {
     if (event.side == state.side) return;
     emit(
-      _derive(state.feed, state.symbol, event.side, null, state.filterSeq + 1),
+      _derive(
+        state.copyWith(
+          side: () => event.side,
+          anchor: () => null,
+          filterSeq: state.filterSeq + 1,
+        ),
+      ),
     );
     await _save(state);
   }
 
   void _onSource(_TradeFeedSourceChanged event, Emitter<TradeFeedState> emit) {
-    emit(
-      _derive(
-        event.feed,
-        state.symbol,
-        state.side,
-        state.anchor,
-        state.filterSeq,
-      ),
-    );
+    emit(_derive(state.copyWith(feed: event.feed)));
   }
 
   void _onScrolled(TradeFeedScrolled event, Emitter<TradeFeedState> emit) {
     if (event.offset > kTradeFeedAnchorBelow &&
         state.anchor == null &&
         state.filtered.isNotEmpty) {
-      emit(
-        _derive(
-          state.feed,
-          state.symbol,
-          state.side,
-          state.filtered.first,
-          state.filterSeq,
-        ),
-      );
-    } else if (event.offset <= kTradeFeedReleaseAbove && state.anchor != null) {
-      _onLatestShown(const TradeFeedLatestShown(), emit);
+      emit(_derive(state.copyWith(anchor: () => state.filtered.first)));
+    } else if (event.offset <= kTradeFeedReleaseAbove) {
+      _showLatest(emit);
     }
   }
 
   void _onLatestShown(
     TradeFeedLatestShown event,
     Emitter<TradeFeedState> emit,
-  ) {
+  ) => _showLatest(emit);
+
+  // Drop the anchor, so held-back fills appear.
+  void _showLatest(Emitter<TradeFeedState> emit) {
     if (state.anchor == null) return;
-    emit(_derive(state.feed, state.symbol, state.side, null, state.filterSeq));
+    emit(_derive(state.copyWith(anchor: () => null)));
   }
 
-  static TradeFeedState _derive(
-    FeedSnapshot feed,
-    String symbol,
-    FillSide? side,
-    Fill? anchor,
-    int filterSeq,
-  ) {
+  // Recomputes what follows from the inputs: filtered, pending and, when still
+  // undecided, symbolExact.
+  static TradeFeedState _derive(TradeFeedState input) {
+    final TradeFeedState(:feed, :symbol, :side) = input;
+    var symbolExact = input.symbolExact;
+    var anchor = input.anchor;
     final List<Fill> filtered;
     if (symbol.isEmpty && side == null) {
       filtered = feed.fills;
     } else {
       // A symbol this wallet traded matches exactly ("ETH" is not "ETHFI").
       // Anything else is a prefix, so "BT" finds BTC while typing.
-      final exact =
-          symbol.isNotEmpty &&
-          feed.fills.any((f) => f.coin.toUpperCase() == symbol);
+      if (symbol.isNotEmpty && feed.fills.isNotEmpty) {
+        symbolExact ??= feed.fills.any((f) => f.symbol == symbol);
+      }
+      final exact = symbolExact ?? false;
       bool symbolMatches(Fill f) {
         if (symbol.isEmpty) return true;
-        final coin = f.coin.toUpperCase();
-        return exact ? coin == symbol : coin.startsWith(symbol);
+        return exact ? f.symbol == symbol : f.symbol.startsWith(symbol);
       }
 
       filtered = [
@@ -155,14 +162,11 @@ class TradeFeedBloc extends Bloc<TradeFeedEvent, TradeFeedState> {
       anchor = null;
       pending = 0;
     }
-    return TradeFeedState(
-      feed: feed,
-      symbol: symbol,
-      side: side,
-      anchor: anchor,
+    return input.copyWith(
+      symbolExact: () => symbolExact,
+      anchor: () => anchor,
       filtered: filtered,
       pending: pending,
-      filterSeq: filterSeq,
     );
   }
 

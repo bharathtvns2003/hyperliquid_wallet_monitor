@@ -28,21 +28,9 @@ void main() {
 
   test('capacity drops the oldest entries', () {
     final store = ApiLogStore(capacity: 2);
-    store.begin(
-      method: 'POST',
-      url: 'a',
-      requestHeaders: const {},
-    );
-    store.begin(
-      method: 'POST',
-      url: 'b',
-      requestHeaders: const {},
-    );
-    store.begin(
-      method: 'POST',
-      url: 'c',
-      requestHeaders: const {},
-    );
+    store.begin(method: 'POST', url: 'a', requestHeaders: const {});
+    store.begin(method: 'POST', url: 'b', requestHeaders: const {});
+    store.begin(method: 'POST', url: 'c', requestHeaders: const {});
     expect(store.entries.map((e) => e.url), ['c', 'b']);
   });
 

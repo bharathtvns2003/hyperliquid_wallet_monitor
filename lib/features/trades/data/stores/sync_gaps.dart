@@ -12,6 +12,8 @@ class SyncGaps {
   bool get hasInterrupted =>
       _gaps.any((g) => g.reason == GapReason.interrupted);
 
+  bool get hasRetryable => _gaps.any((g) => g.canRetry);
+
   List<SyncGap> snapshot() => List.unmodifiable(_gaps);
 
   void add(SyncGap gap) => _gaps.add(gap);

@@ -18,9 +18,15 @@ class HyperliquidSocket {
   HyperliquidSocket({
     required List<String> users,
     WebSocketChannel Function(Uri uri)? connect,
+    this.offlineProbeTimeout = const Duration(seconds: 5),
+    this.connectTimeout = const Duration(seconds: 15),
   }) : _users = List.of(users),
        _open = connect ?? WebSocketChannel.connect;
 
+  // How long an open socket has to answer after the OS reports no network.
+  final Duration offlineProbeTimeout;
+  // A handshake that neither succeeds nor fails would stay "connecting".
+  final Duration connectTimeout;
   final List<String> _users;
   final WebSocketChannel Function(Uri uri) _open;
   final _fills = StreamController<FillsMessage>.broadcast(sync: false);
@@ -37,6 +43,8 @@ class HyperliquidSocket {
   Timer? _pingTimer;
   Timer? _retryTimer;
   Timer? _stableTimer;
+  Timer? _probeTimer;
+  Timer? _connectTimer;
   Future<void> _frames = Future<void>.value();
   int _attempt = 0;
   int _connectionId = 0;
@@ -44,6 +52,7 @@ class HyperliquidSocket {
   bool _offline = false;
   bool _disposed = false;
   DateTime? _lastFrame;
+  void Function()? _onNextFrame;
   DateTime? _lastPingSent;
   final _random = Random();
 
@@ -69,12 +78,19 @@ class HyperliquidSocket {
     _offline = offline;
     if (!_wanted || _disposed) return;
     if (offline) {
-      if (_state.status != SocketStatus.open) {
+      if (_state.status == SocketStatus.open) {
+        _probe();
+      } else {
+        // Drop a half-open attempt so the retry doesn't leave it behind.
+        _teardown();
         _retryTimer?.cancel();
         _retryTimer = Timer(const Duration(seconds: 30), _connect);
         _setState(SocketStatus.offline, lastError: SocketError.noNetwork);
       }
-    } else if (_state.status != SocketStatus.open &&
+      return;
+    }
+    _probeTimer?.cancel();
+    if (_state.status != SocketStatus.open &&
         _state.status != SocketStatus.connecting) {
       // Network is back: retry promptly instead of waiting out the backoff.
       _retryTimer?.cancel();
@@ -82,6 +98,19 @@ class HyperliquidSocket {
       _attempt = 0;
       _connect();
     }
+  }
+
+  // The hint can be wrong, so ask the server before dropping the connection.
+  void _probe() {
+    final sentAt = DateTime.now();
+    var answered = false;
+    _onNextFrame = () => answered = true;
+    _lastPingSent = sentAt;
+    _send({'method': 'ping'});
+    _probeTimer?.cancel();
+    _probeTimer = Timer(offlineProbeTimeout, () {
+      if (!answered) _scheduleRetry(SocketError.noNetwork);
+    });
   }
 
   void _connect() {
@@ -98,9 +127,13 @@ class HyperliquidSocket {
       return;
     }
     _channel = channel;
+    _connectTimer = Timer(connectTimeout, () {
+      if (myId == _connectionId) _scheduleRetry(SocketError.connectionFailed);
+    });
     channel.ready.then(
       (_) {
         if (myId != _connectionId || _disposed) return;
+        _connectTimer?.cancel();
         _lastFrame = DateTime.now();
         _setState(SocketStatus.open, connectedSince: DateTime.now());
         for (final user in _users) {
@@ -143,6 +176,8 @@ class HyperliquidSocket {
 
   void _onFrame(Object? data) {
     _lastFrame = DateTime.now();
+    _onNextFrame?.call();
+    _onNextFrame = null;
     if (data is! String || data.length > kMaxPayloadBytes) return;
     final connectionId = _connectionId;
     // In order, so a large snapshot cannot land after a later live fill.
@@ -244,6 +279,11 @@ class HyperliquidSocket {
     _pingTimer = null;
     _stableTimer?.cancel();
     _stableTimer = null;
+    _probeTimer?.cancel();
+    _probeTimer = null;
+    _connectTimer?.cancel();
+    _connectTimer = null;
+    _onNextFrame = null;
     _lastPingSent = null;
     _channelSub?.cancel();
     _channelSub = null;

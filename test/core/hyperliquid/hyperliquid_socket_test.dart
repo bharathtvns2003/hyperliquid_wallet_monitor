@@ -58,6 +58,7 @@ void main() {
     channels = [];
     socket = HyperliquidSocket(
       users: [user],
+      offlineProbeTimeout: const Duration(milliseconds: 50),
       connect: (_) {
         final c = FakeChannel();
         channels.add(c);
@@ -179,5 +180,40 @@ void main() {
     socket.setOffline(true);
     expect(socket.state.status, SocketStatus.offline);
     expect(socket.state.lastError, SocketError.noNetwork);
+  });
+
+  test('offline hint drops an open socket that stops answering', () async {
+    final c = await open();
+    socket.setOffline(true);
+    expect(c.sink.sent.last, {'method': 'ping'});
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(socket.state.status, SocketStatus.offline);
+    expect(c.sink.closed, isTrue);
+  });
+
+  test('offline hint keeps a socket that still answers', () async {
+    final c = await open();
+    socket.setOffline(true);
+    c.push({'channel': 'pong'});
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(socket.state.status, SocketStatus.open);
+    expect(c.sink.closed, isFalse);
+  });
+
+  test('a handshake that never answers is retried', () async {
+    final stuck = FakeChannel();
+    final slow = HyperliquidSocket(
+      users: [user],
+      connect: (_) => stuck,
+      connectTimeout: const Duration(milliseconds: 20),
+    )..start();
+    addTearDown(slow.dispose);
+    expect(slow.state.status, SocketStatus.connecting);
+
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    expect(slow.state.status, SocketStatus.waitingToRetry);
+    expect(slow.state.lastError, SocketError.connectionFailed);
+    expect(stuck.sink.closed, isTrue);
   });
 }

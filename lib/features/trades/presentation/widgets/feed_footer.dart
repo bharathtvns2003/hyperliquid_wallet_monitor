@@ -30,11 +30,25 @@ class FeedFooter extends StatelessWidget {
       );
     }
     if (feed.reachedStart) {
+      // With no fills, the list's empty message already says it all.
+      if (feed.fills.isEmpty) return const SizedBox.shrink();
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             text.list.startOfHistory(n: feed.fills.length),
+            style: theme,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    if (feed.atCapacity) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            text.list.atCapacity(n: feed.fills.length),
             style: theme,
             textAlign: TextAlign.center,
           ),

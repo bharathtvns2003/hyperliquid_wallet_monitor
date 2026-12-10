@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,8 +35,12 @@ class FakeServer {
 }
 
 /// Longer than the live-fill flush interval so throttled emissions land.
-Future<void> settle() =>
-    Future<void>.delayed(const Duration(milliseconds: 250));
+Future<void> settle() async {
+  await Future<void>.delayed(const Duration(milliseconds: 250));
+  // On a busy machine the timer can fire with a response still part-way
+  // through, so let queued events run too.
+  await pumpEventQueue();
+}
 
 void main() {
   late FakeServer server;
@@ -210,7 +215,7 @@ void main() {
     expect(feed.current.reachedStart, isFalse);
     expect(feed.current.fills.length, 2000);
 
-    feed.loadOlder();
+    await feed.loadOlder();
     await settle();
     expect(feed.current.fills.last.time, lessThan(10001));
     // Contiguous: no missing times between the newest and oldest loaded.
@@ -218,7 +223,7 @@ void main() {
     expect(times.first - times.last + 1, times.length);
 
     for (var i = 0; i < 10 && !feed.current.reachedStart; i++) {
-      feed.loadOlder();
+      await feed.loadOlder();
       await settle();
     }
     expect(feed.current.reachedStart, isTrue);
@@ -349,5 +354,149 @@ void main() {
     expect(feed.current.historyStatus, HistoryStatus.loaded);
     expect(feed.current.fills.length, 40);
     expect(feed.current.refreshError, isNotNull);
+  });
+
+  test('Load older does nothing once the list is full', () async {
+    server.handler = (b) => <Object?>[];
+    feed.attach();
+    await settle();
+    feed.onSnapshot(parsed(range(1, kViewedRetention)), 1);
+    await settle();
+    expect(feed.current.atCapacity, isTrue);
+    final sent = server.requests.length;
+    await feed.loadOlder();
+    expect(server.requests.length, sent);
+  });
+
+  test('leaving the wallet stops Load older paging', () async {
+    final gate = Completer<void>();
+    server.handler = (b) async {
+      if (b['type'] == 'userFills') return range(100001, 102000);
+      await gate.future;
+      // About four pages per window, so one call walks forward.
+      final first = ((b['startTime'] as int) * 2 / 15).ceil();
+      final end = b['endTime'] as int;
+      return [
+        for (var i = first; i < first + 2000 && i * 15 ~/ 2 < end; i++)
+          rawFill(time: i * 15 ~/ 2 + 1, tid: i + 1),
+      ];
+    };
+    await feed.attach();
+    final load = feed.loadOlder();
+    await settle();
+    final sent = server.requests.length;
+    feed.detach();
+    gate.complete();
+    await load;
+    await settle();
+    expect(server.requests.length, sent);
+  });
+
+  // The API keeps only its newest fills. Here: 10,000 of them.
+  Object? capped(Map<String, dynamic> b, int newest) {
+    final first = max(1, newest - 9999);
+    if (b['type'] == 'userFills') {
+      return range(max(first, newest - 1999), newest).reversed.toList();
+    }
+    final from = max(first, b['startTime'] as int);
+    final to = min(min(newest, b['endTime'] as int), from + 1999);
+    return range(from, to);
+  }
+
+  test('fills the API has dropped stay reported after retries', () async {
+    var newest = 1000;
+    server.handler = (b) => capped(b, newest);
+    feed.attach();
+    await settle();
+    snapshot(1, 1000, 1);
+    await settle();
+    feed.socketDown();
+
+    newest = 15000; // 1001..5000 are gone for good
+    snapshot(13001, 15000, 2);
+    await settle();
+    await feed.retryGaps();
+    await settle();
+
+    final lost = feed.current.gaps.single;
+    expect(lost.reason, GapReason.noLongerAvailable);
+    expect(lost.from, 1000);
+    expect(lost.to, 5001);
+    expect(lost.canRetry, isFalse);
+
+    final requests = server.requests.length;
+    await feed.retryGaps();
+    expect(server.requests.length, requests, reason: 'nothing to ask for');
+  });
+
+  test('a failed history is retried when a reconnect resets it', () async {
+    server.handler = (b) => 500;
+    feed.attach();
+    snapshot(1, 10, 1);
+    await settle();
+    expect(feed.current.historyStatus, HistoryStatus.error);
+    feed.socketDown();
+
+    snapshot(500, 510, 2);
+    await settle();
+    expect(feed.current.historyStatus, HistoryStatus.error);
+    expect(server.requests.length, 2);
+  });
+
+  test('a redelivered bad record is counted once', () async {
+    for (var conn = 1; conn <= 4; conn++) {
+      feed.onSnapshot(
+        parsed([
+          rawFill(time: 1, tid: 1),
+          {'time': 2},
+        ]),
+        conn,
+      );
+    }
+    await settle();
+    expect(feed.current.malformedCount, 1);
+  });
+
+  test('a failure after narrowing leaves no gap stuck recovering', () async {
+    server.handler = (b) => range(1, 100).reversed.toList();
+    feed.attach();
+    await settle();
+    snapshot(71, 100, 1);
+    feed.socketDown();
+    await settle();
+
+    // More than a page was missed, then the follow-up request is refused.
+    server.handler = (b) =>
+        b['type'] == 'userFills' ? range(3001, 5000).reversed.toList() : 500;
+    snapshot(4971, 5000, 2);
+    await settle();
+
+    final gap = feed.current.gaps.single;
+    expect(gap.reason, GapReason.couldNotRecover);
+    expect((gap.from, gap.to), (100, 3001));
+    expect(feed.current.syncStatus, SyncStatus.live);
+  });
+
+  test('leaving the wallet stops its first history load', () async {
+    final answer = Completer<Object?>();
+    server.handler = (_) => answer.future;
+    feed.attach();
+    await pumpEventQueue();
+    expect(feed.current.historyStatus, HistoryStatus.loading);
+
+    feed.detach();
+    await settle();
+    expect(feed.current.historyStatus, HistoryStatus.notLoaded);
+
+    // A late answer is dropped, and the next visit loads again.
+    answer.complete(range(1, 10).reversed.toList());
+    await settle();
+    expect(feed.current.fills, isEmpty);
+
+    server.handler = (_) => range(1, 10).reversed.toList();
+    feed.attach();
+    await settle();
+    expect(feed.current.historyStatus, HistoryStatus.loaded);
+    expect(feed.current.fills.length, 10);
   });
 }

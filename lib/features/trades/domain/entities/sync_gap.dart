@@ -10,6 +10,9 @@ class SyncGap extends Equatable {
   final GapReason reason;
   final ApiException? error; // set for couldNotRecover
 
+  // The API has dropped these fills, so asking again cannot help.
+  bool get canRetry => reason != GapReason.noLongerAvailable;
+
   @override
   List<Object?> get props => [from, to, reason, error];
 }

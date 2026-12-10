@@ -15,7 +15,7 @@
   "feedLine": "retained={retained} history={history} sync={sync} gaps={gaps} reachedStart={reachedStart}\nhistoryApi={historyMs}ms parse={parseMs}ms malformed={malformed}\ncheckpoint={checkpoint} keysAtTime={keysAtTime}",
   "performance": {
     "title": "Performance",
-    "frames": "Frames: {frames}, slow (over 16ms): {slow}",
+    "frames": "Frames: {frames}, slow at {hz}Hz (over {budgetMs}ms): {slow}, over 16.7ms: {over60Hz}",
     "worstFrame": "Worst build {buildMs}ms, worst raster {rasterMs}ms",
     "resetFrames": "Reset frame stats",
     "webFcp": "Web first contentful paint: {ms}ms",

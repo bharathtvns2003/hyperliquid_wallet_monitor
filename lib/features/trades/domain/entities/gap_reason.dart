@@ -1,1 +1,7 @@
-enum GapReason { recovering, interrupted, couldNotRecover, tooManyToRecover }
+enum GapReason {
+  recovering,
+  interrupted,
+  couldNotRecover,
+  tooManyToRecover,
+  noLongerAvailable,
+}

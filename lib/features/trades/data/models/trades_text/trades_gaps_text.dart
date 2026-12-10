@@ -12,13 +12,15 @@ class TradesGapsText {
       recovering = json.text('recovering'),
       _couldNotRecover = json.text('couldNotRecover'),
       tooManyToRecover = json.text('tooManyToRecover'),
-      tooManyInRange = json.text('tooManyInRange');
+      tooManyInRange = json.text('tooManyInRange'),
+      noLongerAvailable = json.text('noLongerAvailable');
 
   final String interrupted;
   final String recovering;
   final String _couldNotRecover;
   final String tooManyToRecover;
   final String tooManyInRange;
+  final String noLongerAvailable;
 
   String couldNotRecover({required String error}) =>
       _couldNotRecover.fill({'error': error});
@@ -30,6 +32,7 @@ class TradesGapsText {
       error: gap.error == null ? '' : api.of(gap.error!),
     ),
     GapReason.tooManyToRecover => tooManyToRecover,
+    GapReason.noLongerAvailable => noLongerAvailable,
   };
 
   String older(OlderFillsError e, CoreApiText api) =>

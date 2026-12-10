@@ -1,9 +1,11 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:wallet_monitor/core/config/entities/wallet_info.dart';
 import 'package:wallet_monitor/core/hyperliquid/errors/api_error.dart';
 import 'package:wallet_monitor/core/hyperliquid/errors/api_exception.dart';
+import 'package:wallet_monitor/core/hyperliquid/models/parsed_fills.dart';
 import 'package:wallet_monitor/features/trades/data/repositories/wallet_feed_repository.dart';
 import 'package:wallet_monitor/features/trades/presentation/bloc/wallet_feed/wallet_feed_bloc.dart';
 import 'package:wallet_monitor/features/trades/presentation/widgets/feed_footer.dart';
@@ -71,14 +73,26 @@ void main() {
   testWidgets('says when the start of history is reached', (tester) async {
     await pump(
       tester,
-      const FeedSnapshot(
+      FeedSnapshot(
+        fills: ParsedFills.parse([rawFill(time: 1, tid: 1)]).inScope,
         historyStatus: HistoryStatus.loaded,
         reachedStart: true,
       ),
     );
     expect(
-      find.text(testTexts.trades.list.startOfHistory(n: 0)),
+      find.text(testTexts.trades.list.startOfHistory(n: 1)),
       findsOneWidget,
     );
+  });
+
+  testWidgets('stays blank when history is complete and empty', (tester) async {
+    await pump(
+      tester,
+      const FeedSnapshot(
+        historyStatus: HistoryStatus.loaded,
+        reachedStart: true,
+      ),
+    );
+    expect(find.byType(Text), findsNothing);
   });
 }

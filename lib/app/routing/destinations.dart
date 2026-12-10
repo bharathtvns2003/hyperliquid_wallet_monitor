@@ -1,4 +1,5 @@
 import 'package:wallet_monitor/core/routing/app_routes.dart';
+import 'package:wallet_monitor/core/routing/navigation.dart';
 import 'package:wallet_monitor/core/config/wallet_config.dart';
 
 final RegExp _segment = RegExp(r'^[0-9A-Za-z]{1,64}$');
@@ -91,4 +92,18 @@ String pathFromAppLink(Uri uri) {
     return AppRoutes.linkError;
   }
   return AppRoutes.wallet(segs.single);
+}
+
+// Shows the screen a walletdemo:// link points at, whatever the app is doing.
+void openAppLink(Uri uri, {required bool signedIn}) {
+  final path = pathFromAppLink(uri);
+  if (!signedIn) {
+    // Wallet paths stay in ?from= until sign-in. /link-error is public.
+    Navigation.pushReplacement(path);
+    return;
+  }
+  if (Navigation.currentPath == path) return;
+  // Push so Back returns to the screen the user was on (the watchlist on
+  // a cold start, since every route is nested under it).
+  Navigation.push(path);
 }

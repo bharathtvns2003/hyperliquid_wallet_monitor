@@ -8,6 +8,7 @@ class ConnectionBadgeText {
       liveGap = json.text('liveGap'),
       live = json.text('live'),
       subscribing = json.text('subscribing'),
+      subscriptionFailed = json.text('subscriptionFailed'),
       connecting = json.text('connecting'),
       _reconnectingIn = json.text('reconnectingIn'),
       reconnecting = json.text('reconnecting'),
@@ -18,6 +19,7 @@ class ConnectionBadgeText {
   final String liveGap;
   final String live;
   final String subscribing;
+  final String subscriptionFailed;
   final String connecting;
   final String _reconnectingIn;
   final String reconnecting;

@@ -8,6 +8,7 @@ import 'package:wallet_monitor/core/widgets/content_width.dart';
 import 'package:wallet_monitor/core/widgets/side_chip.dart';
 import 'package:wallet_monitor/features/alerts/presentation/alerts_text.dart';
 import 'package:wallet_monitor/features/alerts/presentation/bloc/alerts/alerts_bloc.dart';
+import 'package:wallet_monitor/features/alerts/presentation/widgets/alert_details_sheet.dart';
 
 class InboxPage extends StatelessWidget {
   const InboxPage({super.key});
@@ -40,7 +41,7 @@ class InboxPage extends StatelessWidget {
               if (items.isEmpty) {
                 return Center(
                   child: Padding(
-                    padding: EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(24),
                     child: Text(
                       context.alertsText.inbox.empty,
                       textAlign: TextAlign.center,
@@ -61,19 +62,22 @@ class InboxPage extends StatelessWidget {
                     ),
                     title: Text(
                       context.alertsText.inbox.itemTitle(
-                        label: safeText(a.label),
+                        label: safeText(a.label, maxLength: 64),
                         coin: safeText(a.coin),
                         usd: formatUsd(a.notional),
                       ),
                       style: a.read
                           ? null
                           : const TextStyle(fontWeight: FontWeight.bold),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
+                    isThreeLine: true,
                     subtitle: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SideChip(a.side),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: SideChip(a.side),
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -83,15 +87,23 @@ class InboxPage extends StatelessWidget {
                               time: formatFillTime(a.fillTime),
                               threshold: formatUsdCompact(a.threshold),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
+                    // Opening an alert goes to its wallet. Every field of
+                    // the alert is one tap away on the info button.
+                    trailing: IconButton(
+                      tooltip: context.alertsText.inbox.details,
+                      icon: const Icon(Icons.info_outline),
+                      onPressed: () {
+                        if (!a.read) alerts.add(AlertMarkedRead(a.id));
+                        showAlertDetails(context, a);
+                      },
+                    ),
                     onTap: () {
-                      alerts.add(AlertMarkedRead(a.id));
-                      Navigation.push(AppRoutes.wallet(a.address));
+                      if (!a.read) alerts.add(AlertMarkedRead(a.id));
+                      Navigation.open(AppRoutes.wallet(a.address));
                     },
                   );
                 },

@@ -26,14 +26,22 @@ class TradeList extends StatelessWidget {
     final s = state;
     final feed = s.feed;
     if (s.filtered.isEmpty) {
-      if (feed.fills.isEmpty &&
-          (feed.historyStatus == HistoryStatus.loading ||
-              !feed.hasLoadedSomething)) {
-        return const Center(child: CircularProgressIndicator());
+      final text = context.tradesText.list;
+      final String msg;
+      if (feed.fills.isNotEmpty) {
+        msg = text.noMatches;
+      } else {
+        // Only a successful history load can say the wallet has no fills.
+        switch (feed.historyStatus) {
+          case HistoryStatus.notLoaded:
+          case HistoryStatus.loading:
+            return const Center(child: CircularProgressIndicator());
+          case HistoryStatus.error:
+            msg = text.nothingToShow;
+          case HistoryStatus.loaded:
+            msg = text.noFills;
+        }
       }
-      final msg = feed.fills.isNotEmpty
-          ? context.tradesText.list.noMatches
-          : context.tradesText.list.noFills;
       return ListView(
         children: [
           Padding(
@@ -62,11 +70,13 @@ class TradeList extends StatelessWidget {
                 sliver: SliverMainAxisGroup(
                   slivers: [
                     SliverFixedExtentList(
-                      itemExtent: kFillRowExtent,
-                      delegate: SliverChildBuilderDelegate((context, i) {
-                        final fill = s.visibleAt(i);
-                        return FillRow(fill, key: ValueKey(fill.key));
-                      }, childCount: visible),
+                      itemExtent: fillRowExtent(context),
+                      // No keys: when fills are prepended, rows update in
+                      // place instead of being torn down and rebuilt.
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => FillRow(s.visibleAt(i)),
+                        childCount: visible,
+                      ),
                     ),
                     SliverToBoxAdapter(child: FeedFooter(feed: feed)),
                   ],

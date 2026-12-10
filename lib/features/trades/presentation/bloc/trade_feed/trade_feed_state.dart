@@ -5,6 +5,7 @@ class TradeFeedState extends Equatable {
   const TradeFeedState({
     required this.feed,
     this.symbol = '',
+    this.symbolExact,
     this.side,
     this.anchor,
     this.filtered = const [],
@@ -14,6 +15,10 @@ class TradeFeedState extends Equatable {
 
   final FeedSnapshot feed;
   final String symbol;
+
+  // Exact or prefix match. Decided when fills are first available and kept
+  // until the symbol changes, so arriving fills never hide rows.
+  final bool? symbolExact;
   final FillSide? side;
 
   final Fill? anchor; // null when you're at the top
@@ -25,10 +30,40 @@ class TradeFeedState extends Equatable {
   final int
   filterSeq; // bumps when filters change, so the list jumps to the top
 
+  // Nullable fields take a closure, so `() => null` clears them and leaving
+  // the argument out keeps them.
+  TradeFeedState copyWith({
+    FeedSnapshot? feed,
+    String? symbol,
+    bool? Function()? symbolExact,
+    FillSide? Function()? side,
+    Fill? Function()? anchor,
+    List<Fill>? filtered,
+    int? pending,
+    int? filterSeq,
+  }) => TradeFeedState(
+    feed: feed ?? this.feed,
+    symbol: symbol ?? this.symbol,
+    symbolExact: symbolExact != null ? symbolExact() : this.symbolExact,
+    side: side != null ? side() : this.side,
+    anchor: anchor != null ? anchor() : this.anchor,
+    filtered: filtered ?? this.filtered,
+    pending: pending ?? this.pending,
+    filterSeq: filterSeq ?? this.filterSeq,
+  );
+
   bool get hasFilters => symbol.isNotEmpty || side != null;
   int get visibleCount => filtered.length - pending;
   Fill visibleAt(int i) => filtered[pending + i];
 
   @override
-  List<Object?> get props => [feed, symbol, side, anchor, pending, filterSeq];
+  List<Object?> get props => [
+    feed,
+    symbol,
+    symbolExact,
+    side,
+    anchor,
+    pending,
+    filterSeq,
+  ];
 }

@@ -36,12 +36,14 @@ class ApiClient {
     String url, {
     required Object data,
     Duration timeout = const Duration(seconds: 15),
+    CancelToken? cancelToken,
   }) async {
     final sw = Stopwatch()..start();
     try {
       final response = await _dio.post<String>(
         url,
         data: data,
+        cancelToken: cancelToken,
         options: Options(receiveTimeout: timeout, sendTimeout: timeout),
       );
       final status = response.statusCode ?? 0;

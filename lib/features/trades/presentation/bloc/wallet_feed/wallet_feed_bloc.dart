@@ -35,9 +35,7 @@ class WalletFeedBloc extends Bloc<WalletFeedEvent, WalletFeedState> {
       (_, _) => repository.refreshHistory(),
       transformer: droppable(),
     );
-    on<WalletFeedRefreshErrorCleared>(
-      (_, _) => repository.clearRefreshError(),
-    );
+    on<WalletFeedRefreshErrorCleared>((_, _) => repository.clearRefreshError());
     on<WalletFeedOlderRequested>(
       (_, _) => repository.loadOlder(),
       transformer: droppable(),

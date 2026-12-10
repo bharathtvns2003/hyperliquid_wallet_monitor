@@ -14,6 +14,10 @@
     "pageNotFound": {
       "title": "Page not found",
       "message": "This page does not exist."
+    },
+    "pageNotLoaded": {
+      "title": "Page did not load",
+      "message": "Check your connection, then reload the app."
     }
   }
 }

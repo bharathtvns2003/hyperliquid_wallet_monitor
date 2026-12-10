@@ -64,9 +64,11 @@ class _Decimal {
 }
 
 // "10000", "10,000", "$10,000.50". Rejects 1e5.
+// Commas must group thousands: "10,5" is rejected, not read as 105.
 double? parseThresholdInput(String input) {
-  final cleaned = input.trim().replaceAll(',', '').replaceFirst(r'$', '');
-  if (cleaned.isEmpty) return null;
-  if (!RegExp(r'^\d+(\.\d+)?$').hasMatch(cleaned)) return null;
-  return double.tryParse(cleaned);
+  final match = _thresholdInput.firstMatch(input.trim());
+  if (match == null) return null;
+  return double.tryParse(match.group(1)!.replaceAll(',', ''));
 }
+
+final _thresholdInput = RegExp(r'^\$?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)$');

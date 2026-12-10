@@ -65,7 +65,8 @@ class SignInPage extends StatelessWidget {
                     ),
                     trailing: TextButton(
                       // Discards the pending destination.
-                      onPressed: () => Navigation.pushReplacement(AppRoutes.signIn),
+                      onPressed: () =>
+                          Navigation.pushReplacement(AppRoutes.signIn),
                       child: Text(context.authText.signIn.cancel),
                     ),
                   ),
@@ -79,9 +80,8 @@ class SignInPage extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: FilledButton.icon(
                       // The router redirect continues to the pending destination.
-                      onPressed: () => context.read<AuthBloc>().add(
-                        AuthSignInRequested(p),
-                      ),
+                      onPressed: () =>
+                          context.read<AuthBloc>().add(AuthSignInRequested(p)),
                       icon: const Icon(Icons.person_outline),
                       label: Text(
                         context.authText.signIn.continueAs(name: p.name),

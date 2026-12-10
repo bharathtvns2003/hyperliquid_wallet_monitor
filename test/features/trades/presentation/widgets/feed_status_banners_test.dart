@@ -79,9 +79,8 @@ void main() {
       wallet: wallet,
       remote: fakeFillsRemote((_) {
         if (fail) return 502;
-        return [
-          for (var t = 1; t <= 5; t++) rawFill(time: t, tid: t),
-        ].reversed.toList();
+        return [for (var t = 1; t <= 5; t++) rawFill(time: t, tid: t)].reversed
+            .toList();
       }),
     );
     final bloc = WalletFeedBloc(repo);

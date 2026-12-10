@@ -18,8 +18,19 @@ class DiagnosticsPerformanceText {
   final String _webFcp;
   final String _webFirstFrame;
 
-  String frames({required int frames, required int slow}) =>
-      _frames.fill({'frames': frames, 'slow': slow});
+  String frames({
+    required int frames,
+    required int hz,
+    required String budgetMs,
+    required int slow,
+    required int over60Hz,
+  }) => _frames.fill({
+    'frames': frames,
+    'hz': hz,
+    'budgetMs': budgetMs,
+    'slow': slow,
+    'over60Hz': over60Hz,
+  });
 
   String worstFrame({required int buildMs, required int rasterMs}) =>
       _worstFrame.fill({'buildMs': buildMs, 'rasterMs': rasterMs});

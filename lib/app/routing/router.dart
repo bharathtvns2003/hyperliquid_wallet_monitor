@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:wallet_monitor/app/config/app_text.dart';
+import 'package:wallet_monitor/app/routing/deferred_diagnostics_page.dart';
 import 'package:wallet_monitor/app/routing/destinations.dart';
 import 'package:wallet_monitor/app/session/session_gate.dart';
 import 'package:wallet_monitor/core/routing/app_routes.dart';
@@ -13,7 +14,6 @@ import 'package:wallet_monitor/features/alerts/presentation/pages/alert_settings
 import 'package:wallet_monitor/features/alerts/presentation/pages/inbox_page.dart';
 import 'package:wallet_monitor/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:wallet_monitor/features/auth/presentation/pages/sign_in_page.dart';
-import 'package:wallet_monitor/features/diagnostics/presentation/pages/diagnostics_page.dart';
 import 'package:wallet_monitor/features/trades/presentation/pages/wallet_page.dart';
 import 'package:wallet_monitor/features/watchlist/presentation/pages/watchlist_page.dart';
 
@@ -44,11 +44,18 @@ GoRouter buildRouter(
   required Listenable refreshListenable,
   String? initialLocation,
 }) {
+  var wasSignedIn = auth.state.isSignedIn;
   return GoRouter(
     initialLocation: initialLocation ?? AppRoutes.home,
     refreshListenable: refreshListenable,
-    redirect: (context, state) =>
-        authRedirect(signedIn: auth.state.isSignedIn, uri: state.uri),
+    redirect: (context, state) {
+      final signedIn = auth.state.isSignedIn;
+      final justSignedOut = wasSignedIn && !signedIn;
+      wasSignedIn = signedIn;
+      // Don't carry the previous profile's screen into ?from=.
+      if (justSignedOut) return AppRoutes.signIn;
+      return authRedirect(signedIn: signedIn, uri: state.uri);
+    },
     routes: [
       GoRoute(
         path: AppRoutes.signIn,
@@ -76,7 +83,7 @@ GoRouter buildRouter(
           GoRoute(
             path: AppRoutes.diagnosticsSegment,
             builder: (context, state) =>
-                const SessionGate(child: DiagnosticsPage()),
+                const SessionGate(child: DeferredDiagnosticsPage()),
           ),
           GoRoute(
             path: AppRoutes.walletPath,

@@ -7,6 +7,7 @@ class AlertsInboxText {
     : _titleWithUnread = json.text('titleWithUnread'),
       title = json.text('title'),
       markAllRead = json.text('markAllRead'),
+      details = json.text('details'),
       clear = json.text('clear'),
       empty = json.text('empty'),
       badgeOverflow = json.text('badgeOverflow'),
@@ -16,6 +17,7 @@ class AlertsInboxText {
   final String _titleWithUnread;
   final String title;
   final String markAllRead;
+  final String details;
   final String clear;
   final String empty;
   final String badgeOverflow;

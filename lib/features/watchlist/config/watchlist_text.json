@@ -3,7 +3,7 @@
   "configError": "Config: {error}",
   "noWallets": "No wallets configured.",
   "tile": {
-    "noPerpFills": "No perp fills returned by Hyperliquid",
+    "noPerpFills": "No perp fills in recent history",
     "waiting": "Waiting for data…",
     "latestTrade": "{coin} {sz} @ {px} · {usd}"
   }

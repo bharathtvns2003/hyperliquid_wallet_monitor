@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:wallet_monitor/core/config/entities/wallet_info.dart';
+import 'package:wallet_monitor/core/hyperliquid/errors/api_error.dart';
 import 'package:wallet_monitor/core/hyperliquid/errors/api_exception.dart';
 import 'package:wallet_monitor/core/hyperliquid/models/fetch_result.dart';
 import 'package:wallet_monitor/core/hyperliquid/models/parsed_fills.dart';
@@ -72,6 +73,12 @@ class WalletFeedRepository {
   // Bump this to drop in-flight requests (pause, sign-out, leaving the screen).
   int _gen = 0;
   int _olderGen = 0;
+  // Bumped when the last screen leaves: drops a latest-page load or refresh
+  // that only that screen wanted.
+  int _viewGen = 0;
+  // Completed when the last screen leaves, so FillsRemote can abort the
+  // request unless a gap recovery joined it.
+  Completer<void>? _viewLeft;
   Timer? _flushTimer;
   bool _publishScheduled = false;
   bool _disposed = false;
@@ -90,6 +97,7 @@ class WalletFeedRepository {
   // A screen is showing this wallet. Loads history the first time.
   Future<void> attach() async {
     _viewers++;
+    _viewLeft ??= Completer<void>();
     if (_historyStatus == HistoryStatus.notLoaded ||
         _historyStatus == HistoryStatus.error) {
       await loadHistory();
@@ -102,10 +110,28 @@ class WalletFeedRepository {
       _olderGen++;
       _loadingOlder = false;
       _olderError = null;
+      _abandonViewedFetch();
       _trim();
       _flush();
     }
   }
+
+  // The latest-page load and refresh exist for the screen. Without one, stop
+  // waiting on them; the next visit loads again.
+  void _abandonViewedFetch() {
+    final left = _viewLeft;
+    _viewLeft = null;
+    if (left == null) return;
+    _viewGen++;
+    left.complete();
+    if (_historyStatus == HistoryStatus.loading) {
+      _historyStatus = HistoryStatus.notLoaded;
+    }
+    _refreshing = false;
+  }
+
+  Future<FetchResult> _latestPage() =>
+      _remote.userFills(wallet.address, abandon: _viewLeft?.future);
 
   void socketDown() {
     _snapshotConnId = null;
@@ -119,11 +145,13 @@ class WalletFeedRepository {
     _snapshotConnId = connectionId;
     _snapshotOldest = p.rawOldest;
     _snapshotSeen = true;
-    _malformed += p.malformed;
+    _noteRedelivered(p.malformed);
     final sOldest = p.rawOldest;
     final through = _coveredThrough;
     final contiguous = through == null || sOldest == null || through >= sOldest;
 
+    // Set when a reset below would drop a failed history load, and its Retry.
+    var reload = false;
     if (!contiguous) {
       if (_historyStatus == HistoryStatus.loaded && _viewers > 0) {
         _buffer.enqueue(p.inScope);
@@ -132,7 +160,9 @@ class WalletFeedRepository {
         await _recover(through, sOldest);
         return;
       }
-      // Nobody's looking. Drop the hole; we refetch when the wallet opens.
+      // Nothing loaded to patch. Drop the hole and refetch: now if the wallet
+      // is on screen, otherwise when it opens.
+      reload = _viewers > 0 && _historyStatus == HistoryStatus.error;
       _resetData();
     }
     _buffer.enqueue(p.inScope);
@@ -142,6 +172,7 @@ class WalletFeedRepository {
     _advanceThrough(p.rawNewest);
     if (_syncStatus != SyncStatus.recovering) _syncStatus = SyncStatus.live;
     _flush();
+    if (reload) await loadHistory();
     // Only resume gaps cut off by pause. Permanent failures stay until the
     // user taps Retry — reconnect must not burn REST weight on them.
     if (_viewers > 0 && _gaps.hasInterrupted) {
@@ -162,13 +193,14 @@ class WalletFeedRepository {
       return;
     }
     final gen = _gen;
+    final viewGen = _viewGen;
     _historyStatus = HistoryStatus.loading;
     _historyError = null;
     _refreshError = null;
     _flush();
     try {
-      final r = await _remote.userFills(wallet.address);
-      if (gen != _gen || _disposed) return;
+      final r = await _latestPage();
+      if (gen != _gen || viewGen != _viewGen || _disposed) return;
       _applyHistoryPage(r);
       _flush();
       // Hole between this response and the live snapshot.
@@ -178,7 +210,7 @@ class WalletFeedRepository {
         await _recover(newest, sOldest);
       }
     } on ApiException catch (e) {
-      if (gen != _gen || _disposed) return;
+      if (gen != _gen || viewGen != _viewGen || _disposed) return;
       _historyStatus = HistoryStatus.error;
       _historyError = e;
       _flush();
@@ -195,12 +227,13 @@ class WalletFeedRepository {
       return;
     }
     final gen = _gen;
+    final viewGen = _viewGen;
     _refreshing = true;
     _refreshError = null;
     _flush();
     try {
-      final r = await _remote.userFills(wallet.address);
-      if (gen != _gen || _disposed) return;
+      final r = await _latestPage();
+      if (gen != _gen || viewGen != _viewGen || _disposed) return;
       _applyHistoryPage(r);
       _refreshing = false;
       _refreshError = null;
@@ -211,7 +244,7 @@ class WalletFeedRepository {
         await _recover(newest, sOldest);
       }
     } on ApiException catch (e) {
-      if (gen != _gen || _disposed) return;
+      if (gen != _gen || viewGen != _viewGen || _disposed) return;
       // Keep _historyStatus.loaded and the buffer intact.
       _refreshing = false;
       _refreshError = e;
@@ -227,7 +260,7 @@ class WalletFeedRepository {
 
   void _applyHistoryPage(FetchResult r) {
     final p = r.fills;
-    _malformed += p.malformed;
+    _noteRedelivered(p.malformed);
     final full = p.rawCount >= kFillsPageLimit;
     // More than a page since our older data, so it doesn't connect.
     // Keep only what this response covers.
@@ -256,7 +289,14 @@ class WalletFeedRepository {
   // (from, to). Record the gap first so a failed recovery isn't shown as synced.
   // Concurrent callers share one chain so two snapshots cannot interleave.
   Future<void> _recover(int from, int to) {
-    final run = _recoveryChain.then((_) => _runRecover(from, to));
+    final gen = _gen;
+    final run = _recoveryChain.then((_) async {
+      if (_disposed) return;
+      if (gen == _gen) return _runRecover(from, to);
+      // Paused while queued. Remember the hole for the next snapshot.
+      _gaps.add(SyncGap(from, to, GapReason.interrupted));
+      _flush();
+    });
     _recoveryChain = run.catchError((Object _) {});
     return run;
   }
@@ -264,13 +304,18 @@ class WalletFeedRepository {
   Future<void> _runRecover(int from, int to) async {
     if (_disposed) return;
     final gen = _gen;
-    final gap = SyncGap(from, to, GapReason.recovering);
+    // Narrowed as pages land, so a failure is recorded against what is left.
+    var gap = SyncGap(from, to, GapReason.recovering);
     _gaps.add(gap);
     _syncStatus = SyncStatus.recovering;
     _flush();
     try {
       // Usually one request: the latest page reaches back past the gap.
-      final r = await _remote.userFills(wallet.address);
+      var r = await _remote.userFills(wallet.address);
+      // A page we joined mid-flight may predate the end of the gap.
+      if (gen == _gen && (r.fills.rawNewest ?? to) < to) {
+        r = await _remote.userFills(wallet.address);
+      }
       if (gen != _gen || _disposed) return;
       final p = r.fills;
       _buffer.enqueue(p.inScope);
@@ -283,14 +328,13 @@ class WalletFeedRepository {
       } else {
         final narrowed = SyncGap(from, latestOldest, GapReason.recovering);
         _gaps.replace(gap, narrowed);
-        await _fillGap(narrowed, gen, maxPages: 2);
+        gap = narrowed;
+        await _fillGap(gap, gen, maxPages: 2);
       }
-    } on ApiException catch (e) {
+    } catch (e) {
+      // Any failure, expected or not, must end the "recovering" state.
       if (gen != _gen || _disposed) return;
-      _gaps.replace(
-        gap,
-        SyncGap(gap.from, gap.to, GapReason.couldNotRecover, error: e),
-      );
+      _gaps.replace(gap, _failed(gap, e));
     }
     if (gen != _gen || _disposed) return;
     _syncStatus = _snapshotConnId != null
@@ -299,26 +343,54 @@ class WalletFeedRepository {
     _flush();
   }
 
+  SyncGap _failed(SyncGap gap, Object e) => SyncGap(
+    gap.from,
+    gap.to,
+    GapReason.couldNotRecover,
+    error: e is ApiException ? e : const ApiException(ApiError.unreachable),
+  );
+
   Future<void> _fillGap(SyncGap gap, int gen, {required int maxPages}) async {
-    final res = await _page(gap.from, gap.to, gen, maxPages);
+    final res = await _page(
+      start: gap.from,
+      end: gap.to,
+      gen: gen,
+      maxPages: maxPages,
+    );
     if (res == null) return;
     _buffer.enqueue(res.fills);
-    if (res.complete) {
-      _gaps.remove(gap);
-    } else {
+    // We hold a fill at gap.from and startTime is inclusive, so a response
+    // that begins later means the API no longer reaches back that far.
+    final oldest = res.rawOldest;
+    final lost = oldest == null || oldest > gap.from;
+    final rest = res.complete
+        ? null
+        : SyncGap(
+            res.reachedTime ?? gap.from,
+            gap.to,
+            GapReason.tooManyToRecover,
+          );
+    if (lost) {
       _gaps.replace(
         gap,
         SyncGap(
-          res.reachedTime ?? gap.from,
-          gap.to,
-          GapReason.tooManyToRecover,
+          gap.from,
+          min(oldest ?? gap.to, gap.to),
+          GapReason.noLongerAvailable,
         ),
       );
+      if (rest != null) _gaps.add(rest);
+    } else if (rest != null) {
+      _gaps.replace(gap, rest);
+    } else {
+      _gaps.remove(gap);
     }
   }
 
   Future<void> retryGaps({bool interruptedOnly = false}) async {
-    if (_disposed || _syncStatus == SyncStatus.recovering || _gaps.isEmpty) {
+    if (_disposed ||
+        _syncStatus == SyncStatus.recovering ||
+        !_gaps.hasRetryable) {
       return;
     }
     if (interruptedOnly && !_gaps.hasInterrupted) return;
@@ -327,14 +399,12 @@ class WalletFeedRepository {
     _flush();
     for (final gap in _gaps.snapshot()) {
       if (interruptedOnly && gap.reason != GapReason.interrupted) continue;
+      if (!gap.canRetry) continue;
       try {
         await _fillGap(gap, gen, maxPages: 3);
-      } on ApiException catch (e) {
+      } catch (e) {
         if (gen != _gen || _disposed) return;
-        _gaps.replace(
-          gap,
-          SyncGap(gap.from, gap.to, GapReason.couldNotRecover, error: e),
-        );
+        _gaps.replace(gap, _failed(gap, e));
         break;
       }
       if (gen != _gen || _disposed) return;
@@ -356,6 +426,7 @@ class WalletFeedRepository {
   // one tap can't drain the shared REST weight budget.
   Future<void> loadOlder() async {
     if (_disposed || _loadingOlder || _reachedStart) return;
+    if (_buffer.fills.length >= kViewedRetention) return;
     if (_historyStatus != HistoryStatus.loaded) return;
     final end = _coveredFrom;
     if (end == null) {
@@ -378,7 +449,13 @@ class WalletFeedRepository {
         final probeStart = emptyTries >= 3;
         final start = probeStart ? 0 : max(0, end - window);
         requests++;
-        var res = await _page(start, end, gen, 1);
+        var res = await _page(
+          start: start,
+          end: end,
+          gen: gen,
+          maxPages: 1,
+          stale: stale,
+        );
         if (res == null || stale()) return;
         final older = res.rawOldest != null && res.rawOldest! < end;
         if (!older) {
@@ -400,7 +477,13 @@ class WalletFeedRepository {
           final pagesLeft = _olderMaxRequests - requests;
           final need = ((end - reached) * density / kFillsPageLimit).ceil();
           if (need > 0 && need <= min(pagesLeft, _olderWalkPages)) {
-            final rest = await _page(reached, end, gen, need + 1);
+            final rest = await _page(
+              start: reached,
+              end: end,
+              gen: gen,
+              maxPages: need + 1,
+              stale: stale,
+            );
             if (rest == null || stale()) return;
             requests += need + 1;
             res = PageResult(
@@ -453,14 +536,20 @@ class WalletFeedRepository {
     return 3600 * 1000;
   }
 
-  Future<PageResult?> _page(int start, int end, int gen, int maxPages) async {
+  Future<PageResult?> _page({
+    required int start,
+    required int end,
+    required int gen,
+    required int maxPages,
+    bool Function()? stale,
+  }) async {
     final res = await _pager.forward(
       start,
       end,
       maxPages: maxPages,
-      stale: () => gen != _gen || _disposed,
+      stale: stale ?? () => gen != _gen || _disposed,
     );
-    if (res != null) _malformed += res.malformed;
+    if (res != null) _noteRedelivered(res.malformed);
     return res;
   }
 
@@ -488,6 +577,11 @@ class WalletFeedRepository {
   Future<void> resume() async {
     if (_viewers > 0) await refreshHistory();
   }
+
+  // Snapshots and REST pages overlap, so adding their counts would count one
+  // bad record again on every reconnect. Live fills arrive once and do add.
+  void _noteRedelivered(int malformed) =>
+      _malformed = max(_malformed, malformed);
 
   void _advanceThrough(int? rawNewest) {
     if (rawNewest == null) return;
@@ -539,6 +633,7 @@ class WalletFeedRepository {
       historyStatus: _historyStatus,
       historyError: _historyError,
       reachedStart: _reachedStart,
+      atCapacity: _buffer.fills.length >= kViewedRetention,
       loadingOlder: _loadingOlder,
       olderError: _olderError,
       syncStatus: _syncStatus,

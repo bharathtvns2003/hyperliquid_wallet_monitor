@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:wallet_monitor/core/clock/clock_bloc.dart';
 import 'package:wallet_monitor/core/config/core_text.dart';
+import 'package:wallet_monitor/core/hyperliquid/rate_limiter.dart';
 import 'package:wallet_monitor/core/theme/hl_colors.dart';
 import 'package:wallet_monitor/core/utils/format.dart';
 import 'package:wallet_monitor/core/widgets/info_banner.dart';
@@ -68,7 +70,15 @@ class FeedStatusBanners extends StatelessWidget {
           );
         }
         final recovering = feed.syncStatus == SyncStatus.recovering;
+        final busy =
+            recovering ||
+            feed.refreshing ||
+            feed.historyStatus == HistoryStatus.loading;
+        if (busy && context.read<RateLimiter?>() != null) {
+          children.add(const _RateLimitNotice());
+        }
         for (final g in feed.gaps) {
+          final retry = !recovering && g.canRetry;
           children.add(
             InfoBanner(
               text: text.list.gap(
@@ -77,10 +87,10 @@ class FeedStatusBanners extends StatelessWidget {
                 reason: text.gaps.of(g, core.api),
               ),
               icon: Icons.warning_amber,
-              actionLabel: recovering ? null : core.common.retry,
-              onAction: recovering
-                  ? null
-                  : () => bloc.add(const WalletFeedGapRetryRequested()),
+              actionLabel: retry ? core.common.retry : null,
+              onAction: retry
+                  ? () => bloc.add(const WalletFeedGapRetryRequested())
+                  : null,
             ),
           );
         }
@@ -90,6 +100,26 @@ class FeedStatusBanners extends StatelessWidget {
           );
         }
         return Column(mainAxisSize: MainAxisSize.min, children: children);
+      },
+    );
+  }
+}
+
+// A request held back by the limiter looks like a hang without this.
+class _RateLimitNotice extends StatelessWidget {
+  const _RateLimitNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ClockBloc, ClockState>(
+      builder: (context, _) {
+        final until = context.read<RateLimiter?>()?.waitingUntil;
+        if (until == null) return const SizedBox.shrink();
+        final secs = until.difference(DateTime.now()).inSeconds + 1;
+        return InfoBanner(
+          text: context.tradesText.list.rateLimited(secs: secs),
+          icon: Icons.hourglass_empty,
+        );
       },
     );
   }
